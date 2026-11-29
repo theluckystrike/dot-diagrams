@@ -735,9 +735,10 @@ export interface Block {
 	source: string;
 }
 
-/** The DOT or Graphviz fenced block that holds a line (0-based), or null. start and end are the fence lines. */
-export function findBlockAt(text: string, line: number): Block | null {
+/** All DOT or Graphviz fenced blocks in a note, in document order. start and end are the 0-based fence lines. */
+export function findAllBlocks(text: string): Block[] {
 	const lines = text.split('\n');
+	const out: Block[] = [];
 	let open = -1;
 	let fence = '';
 	let lang = '';
@@ -748,9 +749,14 @@ export function findBlockAt(text: string, line: number): Block | null {
 			fence = m[2] ?? '';
 			lang = (m[3] ?? '').toLowerCase();
 		} else if (open >= 0 && m && (m[2] ?? '').startsWith(fence.charAt(0)) && (m[2] ?? '').length >= fence.length && (lines[i] ?? '').trim() === (m[2] ?? '')) {
-			if (line >= open && line <= i && (lang === 'dot' || lang === 'graphviz')) return { start: open, end: i, lang, source: lines.slice(open + 1, i).join('\n') };
+			if (lang === 'dot' || lang === 'graphviz') out.push({ start: open, end: i, lang, source: lines.slice(open + 1, i).join('\n') });
 			open = -1;
 		}
 	}
-	return null;
+	return out;
+}
+
+/** The DOT or Graphviz fenced block that holds a line (0-based), or null. start and end are the fence lines. */
+export function findBlockAt(text: string, line: number): Block | null {
+	return findAllBlocks(text).find((b) => line >= b.start && line <= b.end) ?? null;
 }

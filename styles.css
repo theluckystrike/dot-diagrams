@@ -63,6 +63,20 @@
 	padding: var(--size-2-2) 0;
 }
 
+.dot-diagrams-pro-card {
+	margin-top: var(--size-2-2);
+	padding: var(--size-2-2) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.dot-diagrams-pro-link {
+	font-weight: var(--font-semibold);
+}
+
 .dot-diagrams-error {
 	border: 1px solid var(--text-error);
 	border-radius: var(--radius-s);

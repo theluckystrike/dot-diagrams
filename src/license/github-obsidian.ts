@@ -3,7 +3,7 @@
 // Products import it as the ./github-obsidian entry of this package.
 import { Notice, requestUrl, type App, type Component, type RequestUrlResponsePromise, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { ACCESS_TOKEN_URL, COPY_TAG, DEVICE_CODE_URL, GRAPHQL_URL, sponsorUrl, type DeviceCode, type SponsorsConfig } from './github';
-import { SponsorsManager, type SponsorsState, type SponsorsStateStore, type TokenStore } from './sponsors';
+import { SponsorsManager, type SponsorsState, type SponsorsStateStore, type TokenStore, type TrialStore } from './sponsors';
 import type { HttpClient, HttpRequest, HttpResponse } from './types';
 
 async function toResponse(p: RequestUrlResponsePromise): Promise<HttpResponse> {
@@ -76,9 +76,10 @@ export function localSponsorsStore(app: App, pluginId: string): SponsorsStateSto
  *   this.app.workspace.onLayoutReady(() => void this.pro.refresh());  // a request only when signed in and due
  * owner is the plugin: its unload disposes the manager, so a sign-in poll or a check never outlives the plugin.
  */
-export function createGitHubSponsors(app: App, pluginId: string, config: SponsorsConfig, owner: Pick<Component, 'register'>): SponsorsManager {
+export function createGitHubSponsors(app: App, pluginId: string, config: SponsorsConfig, owner: Pick<Component, 'register'>, trial?: TrialStore): SponsorsManager {
+	// trial: a store in the plugin data (loadData and saveData). Without it config.trialDays has no effect.
 	// The plugin id goes into the Sponsor URL as metadata_source, so a payment from this plugin can be attributed.
-	const pro = new SponsorsManager({ config: { ...config, source: config.source ?? pluginId }, http: githubRequestClient, tokens: secretTokenStore(app, pluginId), store: localSponsorsStore(app, pluginId) });
+	const pro = new SponsorsManager({ config: { ...config, source: config.source ?? pluginId }, http: githubRequestClient, tokens: secretTokenStore(app, pluginId), store: localSponsorsStore(app, pluginId), trial });
 	owner.register(() => pro.dispose());
 	return pro;
 }
@@ -130,6 +131,12 @@ export type ProNoticeKind = 'none' | 'recheck' | 'pitch';
 
 export function proNoticeKind(pro: SponsorsManager): ProNoticeKind {
 	if (pro.isPro()) return 'none';
+	return sponsorNoticeKind(pro);
+}
+
+/** proNoticeKind without the trial: what the user would see after the trial. The settings and the window use it in a trial. */
+export function sponsorNoticeKind(pro: SponsorsManager): ProNoticeKind {
+	if (typeof pro.isSponsorPro === 'function' ? pro.isSponsorPro() : pro.isPro()) return 'none';
 	const status = pro.getState().status;
 	if (!pro.hasToken()) return 'pitch';
 	if (status === 'pro') return 'recheck';
@@ -171,27 +178,72 @@ export function showProNotice(pro: SponsorsManager | null, lead: string): Notice
 	const fragment = createFragment((f) => {
 		f.createSpan({ text });
 		// The button sits on its own line under the text.
-		const button = f.createDiv().createEl('button', { text: 'Sponsor on GitHub', cls: 'mod-cta pf-pro-notice-sponsor' });
+		const row = f.createDiv();
+		const button = row.createEl('button', { text: 'Sponsor on GitHub', cls: 'mod-cta pf-pro-notice-sponsor' });
 		button.addEventListener('click', () => openUrl(url));
+		if (typeof pro.trialAvailable === 'function' && pro.trialAvailable()) {
+			const start = row.createEl('button', { text: START_TRIAL_TEXT, cls: 'pf-pro-notice-trial' });
+			start.addEventListener('click', () => {
+				if (pro.startTrial()) new Notice(trialStartedText(pro.trialLength));
+			});
+		}
 	});
 	return new Notice(fragment, 10000);
 }
 
-/** Fills the "Get Pro" row: what Pro adds, the price and the Sponsor button. A user who may sponsor gets no pitch. */
+/** The button that starts the trial. */
+export const START_TRIAL_TEXT = 'Start trial';
+
+/** The offer line before the trial starts. */
+export function trialOfferText(days: number): string {
+	return `You can try Pro for ${days} days. The trial starts when you select ${START_TRIAL_TEXT}.`;
+}
+
+/** The notice after Start trial. */
+export function trialStartedText(days: number): string {
+	return `Your Pro trial started. Pro features work for ${days} days.`;
+}
+
+/**
+ * The trial line for a user who does not sponsor. Before the start it offers the trial. In the trial it gives the
+ * days left. After the trial, or with no trial, it is ''.
+ */
+export function trialText(pro: SponsorsManager): string {
+	if (typeof pro.trialAvailable === 'function' && pro.trialAvailable() && sponsorNoticeKind(pro) === 'pitch') return trialOfferText(pro.trialLength);
+	if (typeof pro.inTrial !== 'function' || !pro.inTrial() || sponsorNoticeKind(pro) !== 'pitch') return '';
+	const n = pro.trialDaysLeft();
+	return `Your Pro trial has ${n} ${n === 1 ? 'day' : 'days'} left. Pro features work until then.`;
+}
+
+/**
+ * Fills the "Get Pro" row: what Pro adds, the price and the Sponsor button. A user who may sponsor gets no pitch.
+ * A trial user who does not sponsor gets the pitch with the days left.
+ */
 export function fillGetProSetting(setting: Setting, pro: SponsorsManager, ui: SponsorsUiOptions): void {
-	if (proNoticeKind(pro) !== 'pitch') {
+	const trial = trialText(pro);
+	if (trial === '' && proNoticeKind(pro) !== 'pitch') {
 		setting.setName('Pro');
 		setting.setDesc(ui.proSummary);
 		return;
 	}
 	setting.setName('Get pro');
-	setting.setDesc(`${ui.proSummary} ${ui.priceText} ${CATALOG_TEXT} Sponsor on GitHub, then sign in below with the same GitHub account.`);
+	setting.setDesc(`${trial === '' ? '' : `${trial} `}${ui.proSummary} ${ui.priceText} ${CATALOG_TEXT} Sponsor on GitHub, then sign in below with the same GitHub account.`);
 	setting.addButton((b) =>
 		b
 			.setButtonText('Sponsor on GitHub')
 			.setCta()
 			.onClick(() => openUrl(sponsorUrl(pro.config, COPY_TAG))),
 	);
+	if (typeof pro.trialAvailable === 'function' && pro.trialAvailable()) {
+		setting.addButton((b) =>
+			b.setButtonText(START_TRIAL_TEXT).onClick(() => {
+				if (!pro.startTrial()) return;
+				new Notice(trialStartedText(pro.trialLength));
+				setting.controlEl.empty();
+				fillGetProSetting(setting, pro, ui);
+			}),
+		);
+	}
 }
 
 /** Shows the user code while the device flow waits; returns a cleanup that cancels the wait. */
@@ -342,5 +394,6 @@ export function redrawKeepFocus(tab: { containerEl: HTMLElement; update(): void 
 	control?.focus({ preventScroll: true });
 }
 
-// The "What Pro adds" window (what-pro.ts) is part of this entry.
+// The "What Pro adds" window (what-pro.ts) and Pro value card (pro-value-card.ts) are part of this entry.
 export * from './what-pro';
+export * from './pro-value-card';

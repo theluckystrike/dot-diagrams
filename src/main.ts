@@ -2,8 +2,8 @@ import { Keymap, Notice, Plugin, TFile, debounce, normalizePath, type Editor, ty
 import type { SponsorsManager } from './license/index';
 import { createGitHubSponsors } from './license/github-obsidian';
 import { DotBlock } from './block';
-import { LIGHT_PALETTE, sizeProblem, fileProblem, findBlockAt, graphvizSource, parseFileDirective, plan as makePlan, type Plan } from './dot';
-import { SPONSORS, bindPro, isPro, onProChange, proNotice, resetPro } from './pro';
+import { LIGHT_PALETTE, sizeProblem, fileProblem, findAllBlocks, findBlockAt, graphvizSource, parseFileDirective, plan as makePlan, type Plan } from './dot';
+import { SPONSORS, bindPro, isPro, onProChange, resetPro, showUpgradeNotice } from './pro';
 import { layoutSvg, readPalette, svgToPng, type Layout } from './render';
 import { DEFAULT_SETTINGS, MAX_CHARS, DotDiagramsSettingTab, normalizeSettings, type DotDiagramsSettings } from './settings';
 import { setupHello } from './hello/index';
@@ -72,6 +72,8 @@ export default class DotDiagramsPlugin extends Plugin {
 		}));
 		this.addExportCommand('export-svg', 'Export the diagram at the cursor to SVG', 'svg');
 		this.addExportCommand('export-png', 'Export the diagram at the cursor to PNG', 'png');
+		this.addExportAllCommand('export-all-svg', 'Export all diagrams in this note to SVG', 'svg');
+		this.addExportAllCommand('export-all-png', 'Export all diagrams in this note to PNG', 'png');
 		this.app.workspace.onLayoutReady(() => {
 			void pro.refresh();
 			this.registerInterval(window.setInterval(() => void pro.refresh(), PRO_TICK_MS));
@@ -178,14 +180,14 @@ export default class DotDiagramsPlugin extends Plugin {
 		}
 	}
 
-	static needsPro(what: string): void {
-		proNotice(`${what} is a Pro feature.`);
+	static needsPro(what: string, surface = 'notice'): void {
+		showUpgradeNotice(`${what} is a Pro feature.`, surface);
 	}
 
 	/** Pro: draws the block in light colors and saves it as SVG or PNG in the attachment folder of the note. */
-	async exportBlock(source: string, sourcePath: string, kind: 'svg' | 'png'): Promise<string | null> {
+	async exportBlock(source: string, sourcePath: string, kind: 'svg' | 'png', surface = `export-${kind}`, silent = false): Promise<string | null> {
 		if (!isPro()) {
-			DotDiagramsPlugin.needsPro('Export to SVG and PNG');
+			DotDiagramsPlugin.needsPro('Export to SVG and PNG', surface);
 			return null;
 		}
 		const svg = await this.exportSvgText(source, sourcePath);
@@ -195,7 +197,7 @@ export default class DotDiagramsPlugin extends Plugin {
 			const base = (sourcePath.split('/').pop() ?? 'note').replace(/\.md$/i, '') || 'note';
 			const path = await this.app.fileManager.getAvailablePathForAttachment(`${base} diagram.${kind}`, sourcePath);
 			const file = await this.app.vault.createBinary(path, data);
-			new Notice(`Saved ${file.path}`);
+			if (!silent) new Notice(`Saved ${file.path}`);
 			return file.path;
 		} catch (e) {
 			new Notice(`Could not export the diagram: ${e instanceof Error ? e.message : String(e)}`);
@@ -203,10 +205,34 @@ export default class DotDiagramsPlugin extends Plugin {
 		}
 	}
 
+	/** Pro: exports every DOT or Graphviz block in a note to SVG or PNG in the vault attachment folder. */
+	async exportNoteDiagrams(file: TFile, kind: 'svg' | 'png'): Promise<string[]> {
+		if (!isPro()) {
+			DotDiagramsPlugin.needsPro('Export to SVG and PNG', `export-all-${kind}`);
+			return [];
+		}
+		const text = await this.app.vault.read(file);
+		const blocks = findAllBlocks(text);
+		if (blocks.length === 0) {
+			new Notice('This note has no DOT diagrams to export.');
+			return [];
+		}
+		const saved: string[] = [];
+		for (const block of blocks) {
+			const path = await this.exportBlock(block.source, file.path, kind, `export-all-${kind}`, true);
+			if (path) saved.push(path);
+		}
+		if (saved.length > 0) {
+			const label = kind.toUpperCase();
+			new Notice(`Saved ${saved.length} ${label} ${saved.length === 1 ? 'diagram' : 'diagrams'} to the attachment folder.`);
+		}
+		return saved;
+	}
+
 	/** Pro: opens the note of a [[wikilink]] node. A modifier key opens it in a new tab. */
 	async openNote(target: string, sourcePath: string, evt: MouseEvent): Promise<void> {
 		if (!isPro()) {
-			DotDiagramsPlugin.needsPro('Opening a note from a diagram');
+			DotDiagramsPlugin.needsPro('Opening a note from a diagram', 'wikilink-node');
 			return;
 		}
 		await this.app.workspace.openLinkText(target, sourcePath, Keymap.isModEvent(evt));
@@ -219,7 +245,20 @@ export default class DotDiagramsPlugin extends Plugin {
 			editorCheckCallback: (checking: boolean, editor: Editor, ctx: MarkdownView | MarkdownFileInfo) => {
 				const block = findBlockAt(editor.getValue(), editor.getCursor().line);
 				if (!block) return false;
-				if (!checking) void this.exportBlock(block.source, ctx.file?.path ?? '', kind);
+				if (!checking) void this.exportBlock(block.source, ctx.file?.path ?? '', kind, `command-${kind}`);
+				return true;
+			},
+		});
+	}
+
+	private addExportAllCommand(id: string, name: string, kind: 'svg' | 'png'): void {
+		this.addCommand({
+			id,
+			name,
+			checkCallback: (checking: boolean) => {
+				const file = this.app.workspace.getActiveFile();
+				if (!file || file.extension !== 'md') return false;
+				if (!checking) void this.exportNoteDiagrams(file, kind);
 				return true;
 			},
 		});

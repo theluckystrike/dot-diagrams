@@ -6,11 +6,16 @@
 //    and stays until the user presses Refresh or signs in again.
 //  - 401 from GitHub: the token is deleted and the user is signed out.
 //  - The token lives only in the TokenStore (Obsidian SecretStorage). The saved state never holds it.
-import { CACHE_MS, DEFAULT_TIMEOUT_MS, FUTURE_SKEW_MS, GRACE_MS, RETRY_MS, withTimeout } from './policy';
+//  - Trial (config.trialDays 1 to 30 and a TrialStore): Pro is on for that many days after the user selects Start trial.
+//    It needs no account and sends no request. The plugin data of the vault keeps the start time and the latest time
+//    seen, so a reinstall does not restart it and a clock set back cannot extend it. Sign out and sign in keep it.
+//    Honest limit: a new vault, or deleted plugin data, offers a new trial. Only a seller-side record can prevent that.
+import { CACHE_MS, DAY_MS, DEFAULT_TIMEOUT_MS, FUTURE_SKEW_MS, GRACE_MS, RETRY_MS, withTimeout } from './policy';
 import {
 	checkSponsorship,
 	isConfigured,
 	isWellFormedToken,
+	sponsorsTrialDays,
 	requestDeviceCode,
 	waitForDeviceToken,
 	type DeviceCode,
@@ -72,6 +77,47 @@ export function normalizeSponsorsState(saved: unknown): SponsorsState {
 		message: str(s.message, 300),
 	};
 }
+
+/** The saved trial. startedAt 0 = not started. lastSeenAt = the latest clock time seen since the start. */
+export interface TrialRecord {
+	startedAt: number;
+	lastSeenAt: number;
+}
+
+/** Where the trial lives: the plugin data of the vault (loadData and saveData), never local storage. */
+export interface TrialStore {
+	load(): unknown;
+	save(rec: TrialRecord): void;
+}
+
+/** Repairs a saved trial so it never throws. A bad value reads as not started. */
+export function normalizeTrial(saved: unknown): TrialRecord {
+	if (saved === null || typeof saved !== 'object') return { startedAt: 0, lastSeenAt: 0 };
+	const s = saved as Record<string, unknown>;
+	const startedAt = num(s.startedAt);
+	return { startedAt, lastSeenAt: startedAt === 0 ? 0 : Math.max(num(s.lastSeenAt), startedAt) };
+}
+
+/** The clock of the trial: never earlier than a time seen before. */
+const trialClock = (rec: TrialRecord, now: number): number => Math.max(now, rec.lastSeenAt);
+
+/** The end of the trial, or 0 when it has not started. */
+export function sponsorsTrialEndsAt(rec: TrialRecord, trialDays: number): number {
+	return trialDays > 0 && rec.startedAt > 0 ? rec.startedAt + trialDays * DAY_MS : 0;
+}
+
+/**
+ * Trial in effect now. The trial clock is max(now, lastSeenAt), so a clock set back neither extends nor restarts
+ * the trial. A start far after the device clock (a hand-edited value) is not trusted.
+ */
+export function sponsorsTrialActive(rec: TrialRecord, now: number, trialDays: number): boolean {
+	if (trialDays <= 0 || rec.startedAt <= 0 || rec.startedAt - now > FUTURE_SKEW_MS) return false;
+	const age = trialClock(rec, now) - rec.startedAt;
+	return age >= -FUTURE_SKEW_MS && age < trialDays * DAY_MS;
+}
+
+/** Longest wait of one trial timer. Each tick saves lastSeenAt and sets the next timer, so no timer overflows. */
+export const TRIAL_TICK_MS = 6 * 60 * 60 * 1000;
 
 /**
  * The whole policy in one pure function (golden vectors: packages/spec/vectors/github-sponsors.json).
@@ -140,6 +186,8 @@ export interface SponsorsOptions {
 	now?: () => number;
 	sleep?: (ms: number) => Promise<void>;
 	timeoutMs?: number;
+	/** The trial store. Without it there is no trial, even with config.trialDays. */
+	trial?: TrialStore;
 }
 
 export type SignInResult = TokenResult | { kind: 'checked'; state: SponsorsState };
@@ -155,11 +203,16 @@ export class SponsorsManager {
 	private readonly now: () => number;
 	private readonly sleep: (ms: number) => Promise<void>;
 	private readonly timeoutMs: number;
+	private readonly trialDays: number;
+	private trial: TrialRecord = { startedAt: 0, lastSeenAt: 0 };
+	/** The next trial tick. It saves lastSeenAt and fires the listeners once when the trial ends. */
+	private trialTimer: number | null = null;
 
 	constructor(readonly opts: SponsorsOptions) {
 		this.now = opts.now ?? (() => Date.now());
 		this.sleep = opts.sleep ?? ((ms) => new Promise<void>((r) => window.setTimeout(r, ms)));
 		this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+		this.trialDays = opts.trial ? sponsorsTrialDays(opts.config) : 0;
 	}
 
 	get config(): SponsorsConfig {
@@ -173,12 +226,70 @@ export class SponsorsManager {
 	dispose(): void {
 		this.disposed = true;
 		this.listeners.clear();
+		this.clearTrialTimer();
 	}
 
 	/** Loads the cache. Never sends a request. A state without a token is a signed-out state. */
 	init(): void {
 		this.state = normalizeSponsorsState(this.opts.store.load());
 		if (!this.hasToken() && this.state.status !== 'signed-out') this.state = { ...emptySponsorsState(), message: this.state.message };
+		if (this.trialDays > 0) {
+			this.trial = normalizeTrial(this.opts.trial?.load());
+			this.trialTick();
+		}
+	}
+
+	/** Trial length in days from the config, or 0 when the plugin has no trial. */
+	get trialLength(): number {
+		return this.trialDays;
+	}
+
+	/** True when the user can start the trial: the plugin has one, it never started here, and the user does not sponsor. */
+	trialAvailable(): boolean {
+		return this.trialDays > 0 && this.trial.startedAt === 0 && !this.isSponsorPro();
+	}
+
+	/** Starts the trial (the user selected Start trial). Sends nothing. Returns false when no trial is available. */
+	startTrial(): boolean {
+		if (this.disposed || !this.trialAvailable()) return false;
+		const now = this.now();
+		this.trial = { startedAt: now, lastSeenAt: now };
+		this.opts.trial?.save(this.trial);
+		this.trialTick();
+		for (const fn of this.listeners) fn();
+		return true;
+	}
+
+	getTrial(): Readonly<TrialRecord> {
+		return this.trial;
+	}
+
+	private clearTrialTimer(): void {
+		if (this.trialTimer !== null) window.clearTimeout(this.trialTimer);
+		this.trialTimer = null;
+	}
+
+	/**
+	 * Saves a later lastSeenAt, then sets the next tick (at most TRIAL_TICK_MS away) while the trial runs.
+	 * The tick that finds the trial over fires the listeners once, so Pro features turn off without a restart.
+	 */
+	private trialTick(fire = false): void {
+		this.clearTrialTimer();
+		if (this.disposed || this.trial.startedAt === 0) return;
+		const now = this.now();
+		if (now > this.trial.lastSeenAt) {
+			this.trial = { ...this.trial, lastSeenAt: now };
+			this.opts.trial?.save(this.trial);
+		}
+		if (!this.inTrial()) {
+			if (fire) for (const fn of this.listeners) fn();
+			return;
+		}
+		const left = sponsorsTrialEndsAt(this.trial, this.trialDays) - trialClock(this.trial, now);
+		this.trialTimer = window.setTimeout(() => {
+			this.trialTimer = null;
+			this.trialTick(true);
+		}, Math.min(Math.max(left, 0) + 1000, TRIAL_TICK_MS));
 	}
 
 	/** Called after every state change (the plugin re-applies Pro features). Returns an unsubscribe function. */
@@ -196,9 +307,35 @@ export class SponsorsManager {
 		return typeof t === 'string' && isWellFormedToken(t);
 	}
 
-	/** Synchronous, from cache only. */
+	/** Synchronous, from cache only. A sponsorship or the trial turns Pro on. */
 	isPro(): boolean {
+		return this.isSponsorPro() || this.inTrial();
+	}
+
+	/** Pro from the GitHub answer only, without the trial. */
+	isSponsorPro(): boolean {
 		return sponsorsDecision(this.state, this.hasToken(), this.now()).pro;
+	}
+
+	/**
+	 * True while the trial runs. Each call moves lastSeenAt forward in memory, so a clock set back later in this
+	 * session cannot turn the trial on again. The call that first sees the end saves it at once.
+	 */
+	inTrial(): boolean {
+		const now = this.now();
+		const t = this.trial;
+		if (t.startedAt > 0 && now > t.lastSeenAt) {
+			const end = sponsorsTrialEndsAt(t, this.trialDays);
+			this.trial = { ...t, lastSeenAt: now };
+			if (t.lastSeenAt < end && now >= end) this.opts.trial?.save(this.trial);
+		}
+		return sponsorsTrialActive(this.trial, now, this.trialDays);
+	}
+
+	/** Whole days left in the trial, rounded up, or 0. */
+	trialDaysLeft(): number {
+		if (!this.inTrial()) return 0;
+		return Math.max(1, Math.ceil((sponsorsTrialEndsAt(this.trial, this.trialDays) - trialClock(this.trial, this.now())) / DAY_MS));
 	}
 
 	/** True while a sponsorship check is in flight. */

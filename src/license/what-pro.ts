@@ -3,9 +3,9 @@
 // Products import it from the ./github-obsidian entry of this package (github-obsidian.ts re-exports this file).
 // It never opens by itself. Only a command, a button in the settings or the link in the Pro notice opens it.
 // A demo runs only after a click on "Try it", draws into the window and never writes to a vault file.
-import { Modal, Setting, type App, type Notice, type SettingDefinition, type SettingDefinitionItem } from 'obsidian';
+import { Modal, Setting, type App, Notice, type SettingDefinition, type SettingDefinitionItem } from 'obsidian';
 import { COPY_TAG, sponsorUrl, type SponsorsConfig } from './github';
-import { CATALOG_TEXT, fillAccountSetting, proNoticeKind, showProNotice, sponsorsSettingItems, type SponsorsUiOptions } from './github-obsidian';
+import { CATALOG_TEXT, fillAccountSetting, proNoticeKind, showProNotice, sponsorsSettingItems, START_TRIAL_TEXT, trialStartedText, trialText, type SponsorsUiOptions } from './github-obsidian';
 import type { SponsorsManager } from './sponsors';
 
 /** One Pro feature of a plugin. */
@@ -91,13 +91,15 @@ export const WHAT_PRO_STATUS: Record<WhatProState, string> = {
 };
 
 export function whatProModel(pro: SponsorsManager | null, cfg: Pick<WhatProConfig, 'pluginId' | 'features' | 'priceText'>, sponsors: SponsorsConfig): WhatProModel {
-	const kind = pro ? proNoticeKind(pro) : 'pitch';
+	// A user who does not sponsor and can start or is in the trial sees the pitch, with the trial line as the status.
+	const trial = pro ? trialText(pro) : '';
+	const kind = trial !== '' ? 'pitch' : pro ? proNoticeKind(pro) : 'pitch';
 	const state: WhatProState = kind === 'none' ? 'active' : kind;
 	const pitch = state === 'pitch';
 	return {
 		state,
 		title: WHAT_PRO_TITLE,
-		status: WHAT_PRO_STATUS[state],
+		status: trial !== '' ? `${trial} The free features work without an account.` : WHAT_PRO_STATUS[state],
 		lines: cfg.features.map((f) => f.line),
 		priceText: pitch ? cfg.priceText : null,
 		catalogText: pitch ? CATALOG_TEXT : null,
@@ -168,7 +170,7 @@ export class WhatProModal extends Modal {
 		contentEl.createEl('p', { text: WHAT_PRO_DEMO_NOTE, cls: 'setting-item-description' });
 		if (model.priceText !== null && model.sponsorUrl !== null && model.sponsorText !== null) {
 			const url = model.sponsorUrl;
-			new Setting(contentEl)
+			const price = new Setting(contentEl)
 				.setName('Price')
 				.setDesc(model.catalogText ? `${model.priceText} ${model.catalogText}` : model.priceText)
 				.setClass('pf-whatpro-price')
@@ -178,6 +180,16 @@ export class WhatProModal extends Modal {
 						.setCta()
 						.onClick(() => openUrl(url)),
 				);
+			const pro = this.pro;
+			if (pro && typeof pro.trialAvailable === 'function' && pro.trialAvailable()) {
+				price.addButton((b) =>
+					b.setButtonText(START_TRIAL_TEXT).onClick(() => {
+						if (!pro.startTrial()) return;
+						new Notice(trialStartedText(pro.trialLength));
+						this.render();
+					}),
+				);
+			}
 		}
 		if (model.account && this.pro) {
 			const row = new Setting(contentEl).setClass('pf-whatpro-account');

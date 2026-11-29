@@ -39,6 +39,21 @@ export interface SponsorsConfig {
 	scope?: string;
 	/** Value of metadata_source in the Sponsor URL, so a payment shows where it came from. createGitHubSponsors sets the plugin id. */
 	source?: string;
+	/**
+	 * Days of Pro after the user selects Start trial (sponsors.ts). 0 or missing = no trial. The trial also needs a
+	 * TrialStore in the plugin data (createGitHubSponsors trial argument).
+	 * The core stays free, so the listing stays "Optional payment". tools/pro.mjs allows 0 to MAX_TRIAL_DAYS.
+	 */
+	trialDays?: number;
+}
+
+/** The largest trial that tools/pro.mjs and sponsorsTrialDays accept. */
+export const MAX_TRIAL_DAYS = 30;
+
+/** The trial length of cfg as a whole number of days, 0 when it is missing, not a whole number, below 1 or above MAX_TRIAL_DAYS. */
+export function sponsorsTrialDays(cfg: Pick<SponsorsConfig, 'trialDays'>): number {
+	const d = cfg.trialDays;
+	return typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= MAX_TRIAL_DAYS ? d : 0;
 }
 
 const CLIENT_ID_RE = /^(?:Ov2[0-9][A-Za-z0-9]{16}|Iv[0-9]+\.[0-9a-f]{16}|[0-9a-f]{20})$/;

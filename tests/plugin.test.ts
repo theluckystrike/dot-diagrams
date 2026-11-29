@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import DotDiagramsPlugin from '../src/main';
-import { PRO_UI, SPONSORS, bindPro, isPro, onProChange, resetPro } from '../src/pro';
+import { findAllBlocks } from '../src/dot';
+import { PRO_UI, SPONSORS, bindPro, isPro, onProChange, proGoUrl, resetPro } from '../src/pro';
 import { DEFAULT_SETTINGS, MAX_EDGES_MAX, MAX_EDGES_MIN, normalizeSettings } from '../src/settings';
 import manifest from '../manifest.json';
 
@@ -98,8 +99,40 @@ describe('plugin', () => {
 		}) as never;
 		await plugin.onload();
 		expect(langs).toEqual(['dot', 'graphviz']);
-		expect(ids).toEqual(['show-whats-new', 'send-feedback', 'export-svg', 'export-png']);
+		expect(ids).toEqual(['show-whats-new', 'send-feedback', 'export-svg', 'export-png', 'export-all-svg', 'export-all-png']);
 		plugin.onunload();
+	});
+
+	it('builds measured /pro/go upgrade URLs for each surface', () => {
+		expect(proGoUrl('toolbar-svg')).toBe('https://notemods.com/pro/go?p=dot-diagrams&s=toolbar-svg');
+		expect(proGoUrl('block-card')).toBe('https://notemods.com/pro/go?p=dot-diagrams&s=block-card');
+	});
+
+	it('finds all dot and graphviz blocks in a note and exports them in Pro mode', async () => {
+		const note = ['# Diagrams', '', '```dot', 'digraph { a -> b }', '```', '', '```ts', 'const x = 1;', '```', '', '```graphviz', 'graph { c -- d }', '```'].join('\n');
+		expect(findAllBlocks(note).map((b) => b.lang)).toEqual(['dot', 'graphviz']);
+
+		const app = App.createConfigured__({ files: { 'Diagrams/multi.md': note } });
+		let n = 0;
+		const created: { path: string; bytes: number }[] = [];
+		(app as unknown as { fileManager: { getAvailablePathForAttachment(name: string): Promise<string> } }).fileManager = {
+			getAvailablePathForAttachment: (name: string) => Promise.resolve(`attachments/${++n}-${name}`),
+		};
+		(app.vault as unknown as { createBinary(path: string, data: ArrayBuffer): Promise<{ path: string }> }).createBinary = (path: string, data: ArrayBuffer) => {
+			created.push({ path, bytes: data.byteLength });
+			return Promise.resolve({ path });
+		};
+		const plugin = new DotDiagramsPlugin(app as never, manifest as never);
+		const file = app.vault.getFileByPath('Diagrams/multi.md')!;
+
+		expect(await plugin.exportNoteDiagrams(file, 'svg')).toEqual([]);
+		expect(created.length).toBe(0);
+
+		bindPro(fakeManager(true) as never);
+		const saved = await plugin.exportNoteDiagrams(file, 'svg');
+		expect(saved).toEqual(['attachments/1-multi diagram.svg', 'attachments/2-multi diagram.svg']);
+		expect(created.length).toBe(2);
+		expect(created.every((c) => c.bytes > 50)).toBe(true);
 	});
 
 	it('refuses export and note opening without Pro, with a notice and no file', async () => {

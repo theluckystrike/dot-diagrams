@@ -249,6 +249,8 @@ describe(`${pluginId} in the real app`, function () {
 			await openBlock('Engine free', '// engine: fdp\ngraph { a -- b -- c }', 'preview');
 			const s = await waitFor((x) => x.nodes > 0, 'no svg for the fdp block');
 			expect(s.notes.join(' ')).toContain('fdp layout engine is a Pro feature');
+			const href = await browser.execute(() => document.querySelector<HTMLAnchorElement>('.workspace-leaf.mod-active .dot-diagrams-pro-link')?.getAttribute('href') ?? '');
+			expect(href).toBe('https://notemods.com/pro/go?p=dot-diagrams&s=block-card');
 		});
 
 		it('uses dot for a Pro engine in a layout attribute and says so; Pro gets the fdp layout (s1101)', async function () {
@@ -294,6 +296,8 @@ describe(`${pluginId} in the real app`, function () {
 			await waitFor((x) => x.nodes > 0, 'no svg for the export test');
 			await click('.dot-diagrams-button[data-action="export-svg"]');
 			await browser.waitUntil(async () => (await lastNotice()).includes('Pro feature'), { timeout: 5000, timeoutMsg: 'no Pro notice' });
+			const ctaUrl = await browser.execute(() => document.querySelector<HTMLElement>('.notice .dot-diagrams-pro-cta')?.getAttribute('data-pro-url') ?? '');
+			expect(ctaUrl).toBe('https://notemods.com/pro/go?p=dot-diagrams&s=toolbar-svg');
 			const found = await browser.executeObsidian(({ app }) => app.vault.getFiles().filter((f) => f.extension === 'svg' || f.extension === 'png').length);
 			expect(found).toBe(0);
 		});
@@ -356,6 +360,18 @@ describe(`${pluginId} in the real app`, function () {
 			expect(out.text).not.toContain('dd:');
 			expect(out.head).toEqual([0x89, 0x50, 0x4e, 0x47]);
 			expect(out.pngSize).toBeGreaterThan(500);
+		});
+
+		it('exports all diagrams in the active note via export-all-svg command', async function () {
+			const multiPath = 'Diagrams/Export batch.md';
+			await obsidianPage.write(multiPath, ['# Export batch', '', '```dot', FLOW, '```', '', '```graphviz', 'graph { x -- y }', '```'].join('\n'));
+			await obsidianPage.openFile(multiPath);
+			const beforeCount = await browser.executeObsidian(({ app }) => app.vault.getFiles().filter((f) => f.extension === 'svg').length);
+			await browser.executeObsidianCommand(`${pluginId}:export-all-svg`);
+			await browser.waitUntil(
+				async () => (await browser.executeObsidian(({ app }) => app.vault.getFiles().filter((f) => f.extension === 'svg').length)) === beforeCount + 2,
+				{ timeout: 10000, timeoutMsg: 'export-all-svg did not create two SVG files' },
+			);
 		});
 	});
 });

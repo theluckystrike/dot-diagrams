@@ -6,7 +6,7 @@ It works in reading view and Live Preview, and the colors follow your theme.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/dot-diagrams/HEAD/docs/dot-diagrams.gif" alt="A note with a dot block drawn as a diagram, then a layout with the neato engine, then a block with a syntax error, then a Pro note whose nodes open other notes" width="720">
 
-Free: offline DOT diagrams, theme colors, line errors. Pro: links between diagram nodes and notes. $15 one time or $5 a month: [Sponsor](https://github.com/sponsors/theluckystrike?frequency=one-time&metadata_source=dot-diagrams) or [$15 one-time offer](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&metadata_source=dot-diagrams).
+Free: offline DOT diagrams, theme colors, line errors. Pro: links between diagram nodes and notes. $15 one time or $5 a month: [Sponsor](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=dot-diagrams) or [$15 one-time offer](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&metadata_source=dot-diagrams).
 
 ## Quick start
 
@@ -81,7 +81,7 @@ With Pro, select a wikilink node to open its note. Hold Ctrl (Cmd on macOS) for 
 
 ### Export to SVG and PNG (Pro)
 
-With Pro, the export buttons or the two "Export the diagram at the cursor" commands save the diagram in the attachment folder of the note, light on white, with no note links.
+With Pro, the export buttons above a diagram or the "Export the diagram at the cursor" commands save one diagram in the attachment folder of the note, light on white, with no note links. To save every DOT diagram in the active note at once, run "Export all diagrams in this note to SVG" or "Export all diagrams in this note to PNG".
 
 <img src="https://raw.githubusercontent.com/theluckystrike/dot-diagrams/HEAD/docs/export.png" alt="An exported SVG file of the checkout diagram, open in Obsidian" width="720">
 
@@ -151,11 +151,11 @@ The Kroki plugin sends your block to a Kroki server, so it needs a network or yo
 
 ### How big is the plugin, and how fast is it?
 
-`main.js` is about 0.87 MB, mostly the Graphviz engine. Layout runs on the main thread and its cost grows fast with tangled graphs, so a block over the edge limit (default 300) is not drawn. Copy and export use the same limit. The text limit is 300,000 characters.
+`main.js` is about 0.87 MB, mostly the Graphviz engine. Layout runs on the main thread, so blocks over the edge limit (default 300) or 300,000 characters are skipped.
 
 ### Is the code readable?
 
-`main.js` is one minified file, like most plugins. The engine is the Apache-2.0 library @hpcc-js/wasm-graphviz 1.29.1, with its unused network code removed. `THIRD-PARTY.md` lists the licenses and the changes.
+`main.js` is minified. It bundles Apache-2.0 @hpcc-js/wasm-graphviz 1.29.1 without network code (see `THIRD-PARTY.md`).
 
 ## Payment, account and network
 
@@ -163,7 +163,7 @@ The core features are free. Pro features need a GitHub Sponsors sponsorship of t
 
 [One payment turns on Pro in every NoteMods plugin](https://notemods.com/pro/).
 
-GitHub handles the payment. Sponsor at https://github.com/sponsors/theluckystrike?frequency=one-time&metadata_source=dot-diagrams. You need no account for the free features. Pro needs the GitHub account that sponsors.
+GitHub handles the payment. Sponsor at https://notemods.com/pro/go?p=dot-diagrams&s=readme. You need no account for the free features. Pro needs the GitHub account that sponsors.
 
 Until you select "Sign in with GitHub" in the settings, DOT Diagrams makes no network requests. Sign in uses the GitHub device flow. DOT Diagrams sends its public client ID and the scope `read:user` to `https://github.com/login/device/code` and shows you a code. While you enter the code at https://github.com/login/device, it asks `https://github.com/login/oauth/access_token` every few seconds to check the sign-in status. The scope permits profile reads only. GitHub needs this access to show the sponsorship tier. It grants no repository scope and no write access.
 

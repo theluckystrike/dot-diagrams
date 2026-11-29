@@ -1,7 +1,7 @@
 import { MarkdownRenderChild, setIcon } from 'obsidian';
 import { MAX_CHARS } from './settings';
 import { ALIGNS, excerptLine, hrefTarget, sizeProblem, viewOptions, type DotError, type ViewOptions } from './dot';
-import { isPro } from './pro';
+import { isPro, proGoUrl } from './pro';
 import { countNodes, parseSvg, sanitizeSvg } from './render';
 import type DotDiagramsPlugin from './main';
 
@@ -67,6 +67,16 @@ export class DotBlock extends MarkdownRenderChild {
 		el.appendChild(svg);
 		this.nodes = countNodes(svg);
 		for (const note of [...result.plan.notes, ...view.notes]) el.createDiv({ cls: 'dot-diagrams-note', text: note });
+		if (!isPro() && result.plan.notes.some((n) => n.includes('Pro feature'))) {
+			const card = el.createDiv({ cls: 'dot-diagrams-pro-card' });
+			card.createSpan({ text: 'Unlock SVG and PNG export to your vault, Pro layouts, presets, and clickable note nodes. ' });
+			card.createEl('a', {
+				cls: 'dot-diagrams-pro-link',
+				text: 'Get Pro',
+				href: proGoUrl('block-card'),
+				attr: { target: '_blank', rel: 'noopener' },
+			});
+		}
 	}
 
 	/** Width and alignment of the diagram: classes on the block, and the CSS variable --dot-diagrams-width for a percent or pixel width. */
@@ -103,8 +113,8 @@ export class DotBlock extends MarkdownRenderChild {
 		if (!this.plugin.settings.showToolbar) return;
 		const bar = el.createDiv({ cls: 'dot-diagrams-toolbar' });
 		this.addButton(bar, 'copy', 'copy', 'Copy SVG', () => this.plugin.copySvg(this.source, this.sourcePath));
-		this.addButton(bar, 'download', 'export-svg', 'Export SVG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'svg'));
-		this.addButton(bar, 'image', 'export-png', 'Export PNG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'png'));
+		this.addButton(bar, 'download', 'export-svg', 'Export SVG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'svg', 'toolbar-svg'));
+		this.addButton(bar, 'image', 'export-png', 'Export PNG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'png', 'toolbar-png'));
 	}
 
 	private addButton(bar: HTMLElement, icon: string, action: string, label: string, run: () => Promise<unknown>): void {
