@@ -145,17 +145,16 @@ Not yet. Obsidian gives plugins no public way to draw that embed in Live Preview
 
 Mermaid is a different language. Use DOT Diagrams for DOT, such as a call graph from another tool.
 
-### How is this different from the Kroki plugin?
+## NoteMods Pro
 
-The Kroki plugin sends your block to a Kroki server, so it needs a network or your own server. DOT Diagrams draws locally.
+One sponsorship unlocks Pro in this plugin and across the full NoteMods collection. Lock in the $15 lifetime tier on [GitHub Sponsors](https://github.com/sponsors/theluckystrike) before December 31, when the lifetime price moves from $15 to $29.
 
-### How big is the plugin, and how fast is it?
+| Plan | Price | Included |
+| --- | --- | --- |
+| Free | $0 | Core features with no account required |
+| NoteMods Pro | $5 monthly or $15 lifetime through Dec 31 ($29 after) | All Pro features in this plugin and every NoteMods plugin |
 
-`main.js` is about 0.87 MB, mostly the Graphviz engine. Layout runs on the main thread, so blocks over the edge limit (default 300) or 300,000 characters are skipped.
-
-### Is the code readable?
-
-`main.js` is minified. It bundles Apache-2.0 @hpcc-js/wasm-graphviz 1.29.1 without network code (see `THIRD-PARTY.md`).
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
 ## Payment, account and network
 
