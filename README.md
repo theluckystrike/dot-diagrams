@@ -179,3 +179,7 @@ Report bugs or request features in [issues](https://github.com/theluckystrike/do
 ## Community
 
 Questions, bugs or plugin ideas? Talk to me and other Obsidian users in [Zovo Chat](https://t.me/+k2MM-BIc7SQ5OWM0) on Telegram. It has a topic for these plugins. You can also open an issue here.
+
+## Offline editor tools
+
+Browse 489 offline zero-cloud Open VSX extensions for Cursor, Windsurf, VSCodium, Trae, and VS Code at [vscode.zovo.one/open-vsx](https://vscode.zovo.one/open-vsx/). Direct `.vsix` sideload builds live on [GitHub Releases](https://github.com/theluckystrike/awesome-offline-vscode-cursor-tools/releases/tag/vsix-mirror-2026-12).
