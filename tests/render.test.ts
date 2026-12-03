@@ -107,6 +107,11 @@ describe('sanitizeSvg', () => {
 		expect(parseSvg('<html></html>', document)).toBeNull();
 		expect(parseSvg('<svg><', document)).toBeNull();
 	});
+	it('rejects malformed or zero-sized SVG viewBox values in svgSize', () => {
+		expect(svgSize('<svg viewBox="0 0 0 100"></svg>')).toBeNull();
+		expect(svgSize('<svg viewBox="0 0 . 100"></svg>')).toBeNull();
+		expect(svgSize('<svg viewBox="0 0 120 80"></svg>')).toEqual({ w: 120, h: 80 });
+	});
 });
 
 describe('patch-graphviz', () => {

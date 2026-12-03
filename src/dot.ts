@@ -652,8 +652,8 @@ export function parseError(raw: string): DotError {
 
 /** The source line with that number (1-based), cut to 120 characters, or "". */
 export function excerptLine(src: string, line: number | null): string {
-	if (line === null) return '';
-	const text = src.split('\n')[line - 1] ?? '';
+	if (line === null || !Number.isInteger(line) || line < 1) return '';
+	const text = (src.split('\n')[line - 1] ?? '').replace(/\r$/, '');
 	return text.length > 120 ? `${text.slice(0, 117)}...` : text;
 }
 
@@ -722,10 +722,14 @@ export function cssColorToHex(css: string): string | null {
 	}
 	const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(t);
 	if (!m) return null;
-	const two = (v: string): string => Math.min(255, Math.max(0, Math.round(Number(v)))).toString(16).padStart(2, '0');
+	const r = Number(m[1]);
+	const g = Number(m[2]);
+	const b = Number(m[3]);
 	const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? Number.parseFloat(m[4]) / 100 : Number(m[4]);
-	const alpha = a >= 1 ? '' : two(String(a * 255));
-	return `#${two(m[1] ?? '0')}${two(m[2] ?? '0')}${two(m[3] ?? '0')}${alpha}`;
+	if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b) || !Number.isFinite(a)) return null;
+	const two = (n: number): string => Math.min(255, Math.max(0, Math.round(n))).toString(16).padStart(2, '0');
+	const alpha = a >= 1 ? '' : two(a * 255);
+	return `#${two(r)}${two(g)}${two(b)}${alpha}`;
 }
 
 export interface Block {

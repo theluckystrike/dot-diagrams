@@ -217,3 +217,17 @@ describe('file directive', () => {
 		expect(plan('digraph { a -> b }', o)).toEqual(plan('digraph { a -> b }', { ...o, fileText: undefined }));
 	});
 });
+
+describe('defensive edge cases', () => {
+	it('returns null from cssColorToHex when numeric channels are malformed', () => {
+		expect(cssColorToHex('rgb(., 10, 20)')).toBeNull();
+		expect(cssColorToHex('rgba(10, 20, 30, .)')).toBeNull();
+		expect(cssColorToHex('rgba(10, 20, 30, 0.5)')).toBe('#0a141e80');
+	});
+
+	it('strips trailing CR and guards invalid line numbers in excerptLine', () => {
+		expect(excerptLine('first\r\nsecond\r\n', 2)).toBe('second');
+		expect(excerptLine('first\nsecond', 0)).toBe('');
+		expect(excerptLine('first\nsecond', Number.NaN)).toBe('');
+	});
+});

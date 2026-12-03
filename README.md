@@ -6,11 +6,11 @@ It works in reading view and Live Preview, and the colors follow your theme.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/dot-diagrams/HEAD/docs/dot-diagrams.gif" alt="A note with a dot block drawn as a diagram, then a layout with the neato engine, then a block with a syntax error, then a Pro note whose nodes open other notes" width="720">
 
-Free: offline DOT diagrams, theme colors, line errors. Pro: links between diagram nodes and notes. $29 once or $9 a month: [Sponsor](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=dot-diagrams) or [$29 once offer](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&metadata_source=dot-diagrams).
+Free features include offline DOT diagrams, theme colors, and line errors. Pro adds links between diagram nodes and notes for [$29 once](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=dot-diagrams) or [$9 a month](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring&metadata_source=dot-diagrams) via GitHub Sponsors.
 
 ## Quick start
 
-Paste this into a note:
+Paste this example into a note.
 
 ~~~markdown
 ```dot
@@ -63,7 +63,7 @@ The path starts at the vault root. A bare name or `[[build.dot]]` finds the file
 
 ### Width and alignment
 
-A wide graph shrinks to the note width. A comment line sets the size and place of one diagram:
+A wide graph shrinks to the note width. A comment line sets the size and place of one diagram.
 
 - `// width: natural` keeps the Graphviz size. A wider diagram scrolls in the block.
 - `// width: 60%` (10% to 100%) or `// width: 480px` (50px to 4000px) sets the width. The height follows.
@@ -106,7 +106,7 @@ To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the la
 
 The first diagram must wait for the engine.
 
-Comment lines on their own lines, anywhere in a block, set options for that block:
+Comment lines on their own lines, anywhere in a block, set options for that block.
 
 - `// engine: neato` chooses the layout engine.
 - `// preset: blueprint` chooses a style preset (Pro).
@@ -154,7 +154,8 @@ One sponsorship activates Pro in this plugin and across every NoteMods plugin. A
 | Free | $0 | Core features with no account required |
 | NoteMods Pro | $29 once (next tier $49, then $79) | All Pro features in this plugin and every NoteMods plugin |
 
-Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/), browse [NoteMods tools](https://notemods.com/tools/), or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
+
 ## Payment, account and network
 
 The core features are free. Pro features need a GitHub Sponsors sponsorship of theluckystrike: $9 a month or more, or $29 once. A total payment of $29 meets the payment requirement for Pro without further payment. Sign-in and the checks below still apply. Your notes stay readable and editable with or without Pro.

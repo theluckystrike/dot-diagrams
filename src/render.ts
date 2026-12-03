@@ -114,7 +114,10 @@ export function countNodes(svg: ParentNode): number {
 /** The viewBox size of an SVG text in Graphviz points, or null. */
 export function svgSize(text: string): { w: number; h: number } | null {
 	const m = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(text);
-	return m ? { w: Number(m[1]), h: Number(m[2]) } : null;
+	if (!m) return null;
+	const w = Number(m[1]);
+	const h = Number(m[2]);
+	return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
 }
 
 const MAX_SIDE = 8192;
