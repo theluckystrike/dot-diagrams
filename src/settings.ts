@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
+import { proNoticeKind, renderProValueCard, sponsorsSettingItems } from './license/github-obsidian';
 import { PRESET_NAMES, isAlign, isEngine, isWidthMode, type Align, type Engine, type WidthMode } from './dot';
 import { PRO_UI, isPro } from './pro';
 import type DotDiagramsPlugin from './main';
@@ -70,6 +70,23 @@ export class DotDiagramsSettingTab extends PluginSettingTab {
 		const presets: Record<string, string> = { '': 'Theme colors' };
 		for (const n of PRESET_NAMES) presets[n] = `${n} (Pro)`;
 		return [
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'dot-diagrams',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'All 7 Graphviz layout engines including fdp, sfdp, twopi, and osage',
+							'Export diagrams to SVG and scaled PNG files directly from the toolbar',
+							'Interactive [[wikilink]] nodes and built-in diagram style presets',
+						],
+					});
+				},
+			},
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{
 				name: 'Default layout engine',
