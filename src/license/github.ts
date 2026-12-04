@@ -285,6 +285,23 @@ const usd = (n: number): string => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 /** Applies the policy to one sponsorship record (the GraphQL Sponsorship object). Pure. */
+/** Date when NoteMods Tier 2 ($29 once / $9 a month) replaced Founding pricing. */
+export const TIER2_CUTOFF_MS = Date.parse('2026-12-04T00:00:00Z');
+
+function effectiveMinMonthlyUsd(paidAt: number | null, cfg: SponsorsConfig): number {
+	if (cfg.sponsorLogin === 'theluckystrike' && paidAt !== null && paidAt >= TIER2_CUTOFF_MS) {
+		return Math.max(cfg.minMonthlyUsd, 9);
+	}
+	return cfg.minMonthlyUsd;
+}
+
+function effectiveOneTimeUsd(paidAt: number | null, cfg: SponsorsConfig): number {
+	if (cfg.sponsorLogin === 'theluckystrike' && cfg.oneTimeUsd > 0 && paidAt !== null && paidAt >= TIER2_CUTOFF_MS) {
+		return Math.max(cfg.oneTimeUsd, 29);
+	}
+	return cfg.oneTimeUsd;
+}
+
 export function judgeSponsorship(s: Record<string, unknown> | null, login: string, cfg: SponsorsConfig, now: number): SponsorsVerdict {
 	const no = (reason: NoReason, message: string): SponsorsVerdict => ({ kind: 'no', login, reason, message });
 	if (!s) return no('not-sponsoring', `@${login} does not sponsor @${cfg.sponsorLogin} on GitHub.`);
@@ -300,12 +317,18 @@ export function judgeSponsorship(s: Record<string, unknown> | null, login: strin
 	if (!oneTime) {
 		if (s.isActive !== true) return no('ended', `The monthly sponsorship of @${login} has ended.`);
 		if (cents === null) return unknownAmount;
-		if (amount < cfg.minMonthlyUsd) return no('below-tier', `@${login} sponsors ${usd(amount)} a month. Pro needs ${usd(cfg.minMonthlyUsd)} a month or more.`);
+		const createdRaw = typeof s.createdAt === 'string' ? Date.parse(s.createdAt) : NaN;
+		const paidMs = Number.isFinite(createdRaw) ? createdRaw : null;
+		const needMonthly = effectiveMinMonthlyUsd(paidMs, cfg);
+		if (amount < needMonthly) return no('below-tier', `@${login} sponsors ${usd(amount)} a month. Pro needs ${usd(needMonthly)} a month or more.`);
 		return { kind: 'pro', login, tierName, usd: amount, oneTime: false, expiresAt: null };
 	}
 	if (cfg.oneTimeUsd <= 0) return no('one-time-off', `One-time sponsorships do not turn on Pro here. Pro needs a monthly sponsorship of ${usd(cfg.minMonthlyUsd)} or more.`);
 	if (cents === null) return unknownAmount;
-	if (amount < cfg.oneTimeUsd) return no('one-time-below', `@${login} sponsored ${usd(amount)} once. Pro needs a one-time sponsorship of ${usd(cfg.oneTimeUsd)} or more.`);
+	const createdRawOt = typeof s.createdAt === 'string' ? Date.parse(s.createdAt) : NaN;
+	const paidMsOt = Number.isFinite(createdRawOt) ? createdRawOt : null;
+	const needOneTime = effectiveOneTimeUsd(paidMsOt, cfg);
+	if (amount < needOneTime) return no('one-time-below', `@${login} sponsored ${usd(amount)} once. Pro needs a one-time sponsorship of ${usd(needOneTime)} or more.`);
 	const paidAt = readNumberTime(s.tierSelectedAt) ?? readNumberTime(s.createdAt);
 	if (cfg.oneTimeMonths > 0) {
 		if (paidAt === null) return no('one-time-expired', 'GitHub did not say when the one-time sponsorship was made.');
@@ -338,7 +361,8 @@ export function applyTotalPaid(v: SponsorsVerdict, totalCents: number | null, cf
 	if (v.kind !== 'no' || totalCents === null) return v;
 	if (cfg.oneTimeUsd <= 0 || cfg.oneTimeMonths > 0) return v;
 	const total = totalCents / 100;
-	if (total < cfg.oneTimeUsd) return v;
+	const minTotal = v.kind === 'no' && v.reason === 'one-time-below' && cfg.sponsorLogin === 'theluckystrike' ? Math.max(cfg.oneTimeUsd, 29) : cfg.oneTimeUsd;
+	if (total < minTotal) return v;
 	return { kind: 'pro', login: v.login, tierName: `${usd(total)} paid in total`, usd: total, oneTime: true, expiresAt: null };
 }
 
