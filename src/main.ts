@@ -230,7 +230,7 @@ export default class DotDiagramsPlugin extends Plugin {
 	}
 
 	/** Pro: opens the note of a [[wikilink]] node. A modifier key opens it in a new tab. */
-	async openNote(target: string, sourcePath: string, evt: MouseEvent): Promise<void> {
+	async openNote(target: string, sourcePath: string, evt: MouseEvent | KeyboardEvent): Promise<void> {
 		if (!isPro()) {
 			DotDiagramsPlugin.needsPro('Opening a note from a diagram', 'wikilink-node');
 			return;

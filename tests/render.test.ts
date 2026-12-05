@@ -96,6 +96,10 @@ describe('sanitizeSvg', () => {
 		expect(images).toEqual(['data:image/png;base64,AAAA']);
 		const hrefs = Array.from(svg.querySelectorAll('a')).map((a) => a.getAttribute('xlink:href'));
 		expect(hrefs).toEqual([null, 'https://example.com/', 'dd:Note']);
+		const tabindices = Array.from(svg.querySelectorAll('a')).map((a) => a.getAttribute('tabindex'));
+		expect(tabindices).toEqual([null, '0', '0']);
+		const roles = Array.from(svg.querySelectorAll('a')).map((a) => a.getAttribute('role'));
+		expect(roles).toEqual([null, 'link', 'link']);
 		expect(svg.classList.contains('dot-diagrams-svg')).toBe(true);
 	});
 	it('drops note links for free users', () => {

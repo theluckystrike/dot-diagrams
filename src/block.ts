@@ -30,6 +30,7 @@ export class DotBlock extends MarkdownRenderChild {
 		this.containerEl.setAttribute('role', 'figure');
 		this.containerEl.setAttribute('aria-label', 'DOT diagram');
 		this.registerDomEvent(this.containerEl, 'click', (evt) => this.onClick(evt));
+		this.registerDomEvent(this.containerEl, 'keydown', (evt) => this.onKeydown(evt));
 		void this.draw();
 	}
 
@@ -134,6 +135,19 @@ export class DotBlock extends MarkdownRenderChild {
 		if (!(target instanceof Element)) return;
 		const a = target.closest('a');
 		if (!a || !this.containerEl.contains(a)) return;
+		this.activateLink(a, evt);
+	}
+
+	private onKeydown(evt: KeyboardEvent): void {
+		if (evt.key !== 'Enter' && evt.key !== ' ') return;
+		const target = evt.target;
+		if (!(target instanceof Element)) return;
+		const a = target.closest('svg a');
+		if (!a || !this.containerEl.contains(a)) return;
+		this.activateLink(a, evt);
+	}
+
+	private activateLink(a: Element, evt: MouseEvent | KeyboardEvent): void {
 		evt.preventDefault();
 		evt.stopPropagation();
 		const href = (a.getAttributeNS(XLINK_NS, 'href') ?? a.getAttribute('href') ?? '').trim();

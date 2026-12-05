@@ -270,4 +270,26 @@ describe('DotBlock accessibility', () => {
 		const alertBox = errorEl.querySelector('.dot-diagrams-error');
 		expect(alertBox?.getAttribute('role')).toBe('alert');
 	});
+
+	it('makes SVG diagram links keyboard-focusable and activates them on Enter and Space', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new DotDiagramsPlugin(app as never, manifest as never);
+		bindPro(fakeManager(true) as never);
+		const openNoteSpy = vi.spyOn(plugin, 'openNote').mockResolvedValue();
+		const el = createDiv();
+		const block = new DotBlock(el, plugin, 'digraph { "[[TargetNote]]" -> b }', 'note.md');
+		block.onload();
+		await block.draw();
+		const link = el.querySelector('svg a.dot-diagrams-link');
+		expect(link).not.toBeNull();
+		expect(link?.getAttribute('tabindex')).toBe('0');
+		expect(link?.getAttribute('role')).toBe('link');
+
+		link?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		link?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+		link?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		expect(openNoteSpy).toHaveBeenCalledTimes(2);
+		expect(openNoteSpy).toHaveBeenCalledWith('TargetNote', 'note.md', expect.any(KeyboardEvent));
+		block.onunload();
+	});
 });

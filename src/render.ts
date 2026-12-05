@@ -97,10 +97,15 @@ export function sanitizeSvg(svg: SVGSVGElement, allowLinks: boolean): void {
 	for (const a of Array.from(svg.querySelectorAll('a'))) {
 		const href = hrefOf(a);
 		const note = href.startsWith('dd:');
-		if ((note && allowLinks) || /^https?:\/\//i.test(href)) a.classList.add('dot-diagrams-link');
-		else {
+		if ((note && allowLinks) || /^https?:\/\//i.test(href)) {
+			a.classList.add('dot-diagrams-link');
+			a.setAttribute('tabindex', '0');
+			a.setAttribute('role', 'link');
+		} else {
 			a.removeAttributeNS(XLINK_NS, 'href');
 			a.removeAttribute('href');
+			a.removeAttribute('tabindex');
+			a.removeAttribute('role');
 		}
 	}
 	svg.classList.add('dot-diagrams-svg');
