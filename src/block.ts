@@ -27,6 +27,8 @@ export class DotBlock extends MarkdownRenderChild {
 	onload(): void {
 		this.plugin.blocks.add(this);
 		this.containerEl.classList.add('dot-diagrams');
+		this.containerEl.setAttribute('role', 'figure');
+		this.containerEl.setAttribute('aria-label', 'DOT diagram');
 		this.registerDomEvent(this.containerEl, 'click', (evt) => this.onClick(evt));
 		void this.draw();
 	}
@@ -92,7 +94,7 @@ export class DotBlock extends MarkdownRenderChild {
 	private showMessage(text: string): void {
 		this.nodes = 0;
 		this.containerEl.empty();
-		this.containerEl.createDiv({ cls: 'dot-diagrams-status', text });
+		this.containerEl.createDiv({ cls: 'dot-diagrams-status', text, attr: { role: 'status', 'aria-live': 'polite' } });
 	}
 
 	/** `code` is the text that the line number points into: the block, or the DOT file when `file` is set. */
@@ -100,7 +102,7 @@ export class DotBlock extends MarkdownRenderChild {
 		this.nodes = 0;
 		const el = this.containerEl;
 		el.empty();
-		const box = el.createDiv({ cls: 'dot-diagrams-error' });
+		const box = el.createDiv({ cls: 'dot-diagrams-error', attr: { role: 'alert' } });
 		const line = err?.line ?? null;
 		const where = file === null ? '' : ` in ${file}`;
 		box.createDiv({ cls: 'dot-diagrams-error-title', text: line === null ? `DOT diagram error${where}` : `DOT diagram error on line ${line}${where}` });
@@ -111,14 +113,14 @@ export class DotBlock extends MarkdownRenderChild {
 
 	private addToolbar(el: HTMLElement): void {
 		if (!this.plugin.settings.showToolbar) return;
-		const bar = el.createDiv({ cls: 'dot-diagrams-toolbar' });
+		const bar = el.createDiv({ cls: 'dot-diagrams-toolbar', attr: { role: 'toolbar', 'aria-label': 'DOT diagram actions' } });
 		this.addButton(bar, 'copy', 'copy', 'Copy SVG', () => this.plugin.copySvg(this.source, this.sourcePath));
 		this.addButton(bar, 'download', 'export-svg', 'Export SVG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'svg', 'toolbar-svg'));
 		this.addButton(bar, 'image', 'export-png', 'Export PNG to the vault (Pro)', () => this.plugin.exportBlock(this.source, this.sourcePath, 'png', 'toolbar-png'));
 	}
 
 	private addButton(bar: HTMLElement, icon: string, action: string, label: string, run: () => Promise<unknown>): void {
-		const b = bar.createEl('button', { cls: 'clickable-icon dot-diagrams-button', attr: { 'aria-label': label, 'data-action': action } });
+		const b = bar.createEl('button', { cls: 'clickable-icon dot-diagrams-button', attr: { type: 'button', 'aria-label': label, 'data-action': action } });
 		setIcon(b, icon);
 		this.registerDomEvent(b, 'click', (evt) => {
 			evt.preventDefault();

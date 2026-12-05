@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
+import { DotBlock } from '../src/block';
 import DotDiagramsPlugin from '../src/main';
 import { findAllBlocks } from '../src/dot';
 import { PRO_UI, SPONSORS, bindPro, isPro, onProChange, proGoUrl, resetPro } from '../src/pro';
@@ -226,4 +227,47 @@ describe('export size limits', () => {
   const plugin = new DotDiagramsPlugin(app as never, manifest as never);
   expect(await plugin.exportSvgText('// file: large.dot', 'note.md')).toBeNull();
  });
+});
+
+describe('DotBlock accessibility', () => {
+	it('sets figure, toolbar, and button accessibility attributes on rendered diagrams', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new DotDiagramsPlugin(app as never, manifest as never);
+		const el = createDiv();
+		const block = new DotBlock(el, plugin, 'digraph { a -> b }', 'note.md');
+		block.onload();
+		await block.draw();
+		expect(el.getAttribute('role')).toBe('figure');
+		expect(el.getAttribute('aria-label')).toBe('DOT diagram');
+		const toolbar = el.querySelector('.dot-diagrams-toolbar');
+		expect(toolbar?.getAttribute('role')).toBe('toolbar');
+		expect(toolbar?.getAttribute('aria-label')).toBe('DOT diagram actions');
+		const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('.dot-diagrams-button'));
+		expect(buttons).toHaveLength(3);
+		expect(buttons.every((b) => b.getAttribute('type') === 'button')).toBe(true);
+		expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+			'Copy SVG',
+			'Export SVG to the vault (Pro)',
+			'Export PNG to the vault (Pro)',
+		]);
+		block.onunload();
+	});
+
+	it('marks empty-state status and syntax error boxes with ARIA live roles', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new DotDiagramsPlugin(app as never, manifest as never);
+
+		const emptyEl = createDiv();
+		const emptyBlock = new DotBlock(emptyEl, plugin, '   ', 'note.md');
+		await emptyBlock.draw();
+		const status = emptyEl.querySelector('.dot-diagrams-status');
+		expect(status?.getAttribute('role')).toBe('status');
+		expect(status?.getAttribute('aria-live')).toBe('polite');
+
+		const errorEl = createDiv();
+		const errorBlock = new DotBlock(errorEl, plugin, 'digraph { a -> }', 'note.md');
+		await errorBlock.draw();
+		const alertBox = errorEl.querySelector('.dot-diagrams-error');
+		expect(alertBox?.getAttribute('role')).toBe('alert');
+	});
 });

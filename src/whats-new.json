@@ -1,9 +1,9 @@
 {
 	"id": "dot-diagrams",
 	"name": "DOT Diagrams",
-	"version": "1.3.10",
+	"version": "1.3.14",
 	"changes": [
-		"The Pro notice of DOT Diagrams now says that one payment turns on Pro in every NoteMods plugin."
+		"Added accessible toolbar, status, and error ARIA roles to rendered DOT diagram blocks."
 	],
 	"tip": "Add '// engine: neato' to a dot block to use a spring layout.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. DOT Diagrams is one of over 100 small plugins that I make. Thank you for keeping it in your editor.",

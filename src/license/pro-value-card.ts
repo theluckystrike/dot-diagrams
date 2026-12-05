@@ -2,16 +2,16 @@
 // Renders plain-English catalog value copy, price-lock notice, and measured /pro/go + BRAT links with zero external assets.
 import type { Setting, SettingDefinition } from 'obsidian';
 
-export const PRO_VALUE_HEADLINE = 'One $29 payment unlocks lifetime Pro across 260+ NoteMods plugins';
+export const PRO_VALUE_HEADLINE = 'One $29 payment unlocks lifetime Pro across 278+ NoteMods plugins';
 export const PRO_VALUE_CTA_TEXT = 'Unlock lifetime Pro ($29 once)';
-export const PRO_VALUE_COMPARE_CTA_TEXT = 'Compare all 260+ Pro plugins';
+export const PRO_VALUE_COMPARE_CTA_TEXT = 'Compare all 278+ Pro plugins';
 export const PRO_VALUE_ACTIVATE_NOTE =
 	'Activate instantly with GitHub sign-in below after sponsoring. No license keys to copy.';
 export const PRO_VALUE_PRICE_LOCK =
 	'191 licenses sold (41 of 150 Tier 2 licenses sold). Current price is $29 once (next tier $49, final $79) or $9 a month.';
 export const PRO_SPONSOR_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
 export const PRO_MONTHLY_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
-export const PRO_BRAT_CTA_TEXT = 'Install 123+ Bases and MCP plugins via BRAT';
+export const PRO_BRAT_CTA_TEXT = 'Install 141+ Bases and MCP plugins via BRAT';
 export const PRO_BRAT_INSTALL_URL = 'https://notemods.com/install-now/';
 export const PRO_TOOLS_URL = 'https://notemods.com/tools/';
 export const PRO_STARTER_VAULT_URL = 'https://notemods.com/starter-vault/';
