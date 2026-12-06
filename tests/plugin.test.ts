@@ -100,7 +100,7 @@ describe('plugin', () => {
 		}) as never;
 		await plugin.onload();
 		expect(langs).toEqual(['dot', 'graphviz']);
-		expect(ids).toEqual(['show-whats-new', 'send-feedback', 'export-svg', 'export-png', 'export-all-svg', 'export-all-png']);
+		expect(ids).toEqual(['show-whats-new', 'send-feedback', 'insert-template', 'copy-svg', 'export-svg', 'export-png', 'export-all-svg', 'export-all-png']);
 		plugin.onunload();
 	});
 

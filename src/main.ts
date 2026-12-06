@@ -1,4 +1,4 @@
-import { Keymap, Notice, Plugin, TFile, debounce, normalizePath, type Editor, type MarkdownFileInfo, type MarkdownView } from 'obsidian';
+import { Keymap, Notice, Plugin, SuggestModal, TFile, debounce, normalizePath, type App, type Editor, type MarkdownFileInfo, type MarkdownView } from 'obsidian';
 import type { SponsorsManager } from './license/index';
 import { createGitHubSponsors } from './license/github-obsidian';
 import { DotBlock } from './block';
@@ -6,6 +6,7 @@ import { LIGHT_PALETTE, sizeProblem, fileProblem, findAllBlocks, findBlockAt, gr
 import { SPONSORS, bindPro, isPro, onProChange, resetPro, showUpgradeNotice } from './pro';
 import { layoutSvg, readPalette, svgToPng, type Layout } from './render';
 import { DEFAULT_SETTINGS, MAX_CHARS, DotDiagramsSettingTab, normalizeSettings, type DotDiagramsSettings } from './settings';
+import { filterTemplates, formatTemplateBlock, type DotTemplate } from './templates';
 import { setupHello } from './hello/index';
 import WHATS_NEW from './whats-new.json';
 
@@ -70,6 +71,21 @@ export default class DotDiagramsPlugin extends Plugin {
 			this.onFileChange(f.path);
 			this.onFileChange(oldPath);
 		}));
+		this.addCommand({
+			id: 'insert-template',
+			name: 'Insert a DOT diagram template',
+			editorCallback: (editor: Editor) => this.openTemplatePicker(editor),
+		});
+		this.addCommand({
+			id: 'copy-svg',
+			name: 'Copy the diagram at the cursor as SVG',
+			editorCheckCallback: (checking: boolean, editor: Editor, ctx: MarkdownView | MarkdownFileInfo) => {
+				const block = findBlockAt(editor.getValue(), editor.getCursor().line);
+				if (!block) return false;
+				if (!checking) void this.copySvg(block.source, ctx.file?.path ?? '');
+				return true;
+			},
+		});
 		this.addExportCommand('export-svg', 'Export the diagram at the cursor to SVG', 'svg');
 		this.addExportCommand('export-png', 'Export the diagram at the cursor to PNG', 'png');
 		this.addExportAllCommand('export-all-svg', 'Export all diagrams in this note to SVG', 'svg');
@@ -229,6 +245,13 @@ export default class DotDiagramsPlugin extends Plugin {
 		return saved;
 	}
 
+	/** Opens a fuzzy picker to insert a starter DOT diagram template at the editor cursor. */
+	openTemplatePicker(editor: Editor): void {
+		new TemplatePickerModal(this.app, (template) => {
+			editor.replaceSelection(formatTemplateBlock(template));
+		}).open();
+	}
+
 	/** Pro: opens the note of a [[wikilink]] node. A modifier key opens it in a new tab. */
 	async openNote(target: string, sourcePath: string, evt: MouseEvent | KeyboardEvent): Promise<void> {
 		if (!isPro()) {
@@ -262,6 +285,30 @@ export default class DotDiagramsPlugin extends Plugin {
 				return true;
 			},
 		});
+	}
+}
+
+/** Fuzzy picker for inserting a starter DOT diagram code block. */
+export class TemplatePickerModal extends SuggestModal<DotTemplate> {
+	constructor(
+		app: App,
+		private readonly onPick: (template: DotTemplate) => void,
+	) {
+		super(app);
+		this.setPlaceholder('Choose a DOT diagram template');
+	}
+
+	getSuggestions(query: string): DotTemplate[] {
+		return filterTemplates(query);
+	}
+
+	renderSuggestion(template: DotTemplate, el: HTMLElement): void {
+		el.createDiv({ text: `${template.name} (${template.engine})` });
+		el.createEl('small', { text: template.description, cls: 'dot-diagrams-template-desc' });
+	}
+
+	onChooseSuggestion(template: DotTemplate): void {
+		this.onPick(template);
 	}
 }
 

@@ -99,6 +99,10 @@
 	color: var(--text-muted);
 }
 
+.dot-diagrams-template-desc {
+	color: var(--text-muted);
+}
+
 /* NoteMods What's new tab and settings card */
 .notemods-hello {
 	overflow-y: auto;

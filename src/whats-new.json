@@ -1,9 +1,10 @@
 {
 	"id": "dot-diagrams",
 	"name": "DOT Diagrams",
-	"version": "1.3.16",
+	"version": "1.4.0",
 	"changes": [
-		"The Pro settings card now displays both the $29 once lifetime tier and the $9/mo monthly tier side by side with clear accessible labels."
+		"Added an \"Insert a DOT diagram template\" command with 6 starter templates (flowchart, architecture, state machine, network topology, circular hub, and entity relationship).",
+		"Added a \"Copy the diagram at the cursor as SVG\" command to the command palette."
 	],
 	"tip": "Add '// engine: neato' to a dot block to use a spring layout.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. DOT Diagrams is one of over 100 small plugins that I make. Thank you for keeping it in your editor.",
