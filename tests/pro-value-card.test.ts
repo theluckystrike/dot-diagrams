@@ -3,11 +3,16 @@ import { Setting } from 'obsidian';
 import { App } from 'obsidian-test-mocks/obsidian';
 import {
 	PRO_BRAT_CTA_TEXT,
+	PRO_MONTHLY_CHECKOUT_URL,
+	PRO_MONTHLY_CTA_ARIA_LABEL,
+	PRO_MONTHLY_CTA_TEXT,
 	PRO_SPONSOR_CHECKOUT_URL,
 	PRO_VALUE_ACTIVATE_NOTE,
 	PRO_VALUE_COMPARE_CTA_TEXT,
+	PRO_VALUE_CTA_ARIA_LABEL,
 	PRO_VALUE_CTA_TEXT,
 	PRO_VALUE_HEADLINE,
+	proValueCardSettingItem,
 } from '../src/license/github-obsidian';
 import DotDiagramsPlugin from '../src/main';
 import { DotDiagramsSettingTab } from '../src/settings';
@@ -27,7 +32,7 @@ function fakePro(active: boolean) {
 }
 
 describe('ProValueCard CRO in Dot Diagrams settings', () => {
-	it('renders the primary $29 lifetime CTA, proFeatures list, compare link, and activation note when free, and hides when Pro', () => {
+	it('renders both $29 lifetime and $9/mo monthly CTAs with aria-labels, proFeatures list, compare link, and activation note when free, and hides when Pro', () => {
 		const app = App.createConfigured__({ files: { 'a.md': '' } });
 		const plugin = new DotDiagramsPlugin(app as never, manifest as never);
 		const tab = new DotDiagramsSettingTab(app as never, plugin);
@@ -44,7 +49,16 @@ describe('ProValueCard CRO in Dot Diagrams settings', () => {
 		const primaryCta = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-primary');
 		expect(primaryCta?.getAttribute('href')).toBe(PRO_SPONSOR_CHECKOUT_URL);
 		expect(primaryCta?.getAttribute('href')).toContain('tier_id=690565');
+		expect(primaryCta?.getAttribute('href')).toContain('frequency=one-time');
+		expect(primaryCta?.getAttribute('aria-label')).toBe(PRO_VALUE_CTA_ARIA_LABEL);
 		expect(primaryCta?.textContent).toBe(PRO_VALUE_CTA_TEXT);
+
+		const monthlyCta = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-monthly');
+		expect(monthlyCta?.getAttribute('href')).toBe(PRO_MONTHLY_CHECKOUT_URL);
+		expect(monthlyCta?.getAttribute('href')).toContain('tier_id=690564');
+		expect(monthlyCta?.getAttribute('href')).toContain('frequency=recurring');
+		expect(monthlyCta?.getAttribute('aria-label')).toBe(PRO_MONTHLY_CTA_ARIA_LABEL);
+		expect(monthlyCta?.textContent).toBe(PRO_MONTHLY_CTA_TEXT);
 
 		const compareLink = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta');
 		expect(compareLink?.getAttribute('href')).toBe('https://notemods.com/pro/go?p=dot-diagrams&s=settings');
@@ -62,5 +76,22 @@ describe('ProValueCard CRO in Dot Diagrams settings', () => {
 
 		plugin.pro = fakePro(true) as never;
 		expect(row.visible()).toBe(false);
+	});
+
+	it('renders both $29 lifetime and $9/mo monthly CTAs with aria-labels in proValueCardSettingItem', () => {
+		const setting = new Setting(document.createElement('div'));
+		const item = proValueCardSettingItem({ pluginId: 'dot-diagrams', surface: 'settings' });
+		if ('render' in item && typeof item.render === 'function') {
+			item.render(setting, {} as never);
+		}
+		const primaryCta = setting.controlEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-primary');
+		expect(primaryCta?.getAttribute('href')).toBe(PRO_SPONSOR_CHECKOUT_URL);
+		expect(primaryCta?.getAttribute('href')).toContain('tier_id=690565');
+		expect(primaryCta?.getAttribute('aria-label')).toBe(PRO_VALUE_CTA_ARIA_LABEL);
+
+		const monthlyCta = setting.controlEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-monthly');
+		expect(monthlyCta?.getAttribute('href')).toBe(PRO_MONTHLY_CHECKOUT_URL);
+		expect(monthlyCta?.getAttribute('href')).toContain('tier_id=690564');
+		expect(monthlyCta?.getAttribute('aria-label')).toBe(PRO_MONTHLY_CTA_ARIA_LABEL);
 	});
 });
