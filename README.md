@@ -181,11 +181,11 @@ Report bugs or request features in [issues](https://github.com/theluckystrike/do
 
 Questions, bugs or plugin ideas? Talk to me and other Obsidian users in [Zovo Chat](https://t.me/+k2MM-BIc7SQ5OWM0) on Telegram. It has a topic for these plugins. You can also open an issue here.
 
-## Thirty-second quickstart
+## 30-second workflow quickstart
 
-1. Open Obsidian Settings, select Community plugins, and enable Dot Diagrams.
-2. Open the Dot Diagrams settings tab to review default vault options.
-3. Run the main command from the Obsidian command palette to test it on any note.
+1. Add a fenced `dot` or `graphviz` code block to any note with a graph such as `digraph { a -> b -> c; a -> d; }`.
+2. Add optional comment lines like `// engine: neato` or `// width: 60%` for layout and sizing, or `// file: graphs/build.dot` to draw a vault file.
+3. Move your cursor out of the block in Live Preview (or switch to reading view) to render offline, then hover to copy the SVG.
 
 ## Free and Pro comparison
 
@@ -200,3 +200,7 @@ Questions, bugs or plugin ideas? Talk to me and other Obsidian users in [Zovo Ch
 - [Subscribe to Pro monthly ($9/mo, cancel anytime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690564&frequency=recurring)
 - [Try 60 free Obsidian browser tools](https://notemods.com/tools/)
 - [Download 35 Obsidian Starter Vaults](https://notemods.com/starter-vault/)
+
+## Need a custom Obsidian plugin for work
+
+If your team needs a custom diagram renderer, vault workflow, or private internal plugin, book [NoteMods Custom](https://notemods.com/custom/) for a $199 tweak, a $999 sprint, or a $9,999 same-day dedicated build. For full Pro access across every NoteMods plugin, [NoteMods Pro](https://notemods.com/pro/) is $9/mo monthly or $29 lifetime.
